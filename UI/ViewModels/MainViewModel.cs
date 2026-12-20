@@ -15,13 +15,19 @@ public class MainViewModel : ObservableObject
     private CategoryViewModel? _selectedCategory;
     private string _statusMessage = string.Empty;
     private bool _showCompleted;
-
+    public bool CanAddTask => !string.IsNullOrWhiteSpace(NewTitle);
     public ObservableCollection<TaskItemViewModel> Tasks { get; } = new();
     public ObservableCollection<TaskItemViewModel> VisibleTasks { get; } = new();
     public ObservableCollection<CategoryViewModel> Categories { get; } = new();
     public ObservableCollection<CategoryViewModel> CategoryChoices { get; } = new();
 
-    public string NewTitle { get => _newTitle; set => SetProperty(ref _newTitle, value); }
+    public string NewTitle { get => _newTitle;
+        set
+        {
+            if (SetProperty(ref _newTitle, value))
+                AddTaskCommand.NotifyCanExecuteChanged();
+        }
+    }
     public string NewCategoryName { get => _newCategoryName; set => SetProperty(ref _newCategoryName, value); }
     public string NewCategoryColor { get => _newCategoryColor; set => SetProperty(ref _newCategoryColor, value); }
     public CategoryViewModel? SelectedCategory { get => _selectedCategory; set => SetProperty(ref _selectedCategory, value); }
@@ -47,7 +53,7 @@ public class MainViewModel : ObservableObject
     public MainViewModel(ITaskService service)
     {
         _service = service;
-        AddTaskCommand = new AsyncRelayCommand(AddTaskAsync);
+        AddTaskCommand = new AsyncRelayCommand(AddTaskAsync, () => !string.IsNullOrWhiteSpace(NewTitle));
         AddCategoryCommand = new AsyncRelayCommand(AddCategoryAsync);
         ShowAllCommand = new RelayCommand(() => ShowCompleted = true);
         ShowActiveCommand = new RelayCommand(() => ShowCompleted = false);
